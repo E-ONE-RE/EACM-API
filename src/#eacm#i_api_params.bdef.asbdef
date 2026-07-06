@@ -1,0 +1,21 @@
+managed implementation in class /eacm/bp_i_api_params unique;
+strict ( 2 );
+
+define behavior for /EACM/I_API_PARAMS alias Param
+persistent table /eacm/params
+lock master
+authorization master ( global )
+{
+  field ( readonly:update ) ParameterId;
+
+  create;
+  update;
+  delete;
+
+  mapping for /eacm/params
+  {
+    ParameterId = parameter_id;
+    Value       = value;
+    Description = description;
+  }
+}

@@ -1,0 +1,5 @@
+@EndUserText.label: 'eACM API Configuration UI'
+
+define service /EACM/SD_API_PARAMS {
+  expose /EACM/C_API_PARAMS as Param;
+}
