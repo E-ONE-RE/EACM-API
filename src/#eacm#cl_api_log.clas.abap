@@ -60,7 +60,7 @@ ENDCLASS.
 
 
 
-CLASS /eacm/cl_api_log IMPLEMENTATION.
+CLASS /EACM/CL_API_LOG IMPLEMENTATION.
 
 
   METHOD constructor.
@@ -129,5 +129,4 @@ CLASS /eacm/cl_api_log IMPLEMENTATION.
     ENDTRY.
 
   ENDMETHOD.
-
 ENDCLASS.

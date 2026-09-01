@@ -14,15 +14,6 @@
      <TEXT>&amp;1&amp;2&amp;3&amp;4</TEXT>
     </T100>
    </T100>
-   <I18N_LANGS>
-    <LANGU/>
-   </I18N_LANGS>
-   <T100T>
-    <T100T>
-     <ARBGB>/EACM/API</ARBGB>
-     <STEXT>eACM API error messages</STEXT>
-    </T100T>
-   </T100T>
   </asx:values>
  </asx:abap>
 </abapGit>

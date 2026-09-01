@@ -26,10 +26,10 @@ ENDCLASS.
 
 CLASS /EACM/CL_API_JE_POST_SMOKE IMPLEMENTATION.
 
+
   METHOD class_setup.
     cl_abap_unit_assert=>skip( msg = |Smoke/integration test - skipped on this system; enable where SCM/Journal-Entry destinations are configured| ).
   ENDMETHOD.
-
 
 
   METHOD post_empty.

@@ -53,6 +53,20 @@
       <OBS_TYPE_TEXT>HTTP Service</OBS_TYPE_TEXT>
       <TEXT>G/L Account Line Items - Read (A2X)</TEXT>
      </item>
+     <item>
+      <COMMUNICATION_SCENARIO_ID>/EACM/CSCEN_ACCT_DOC</COMMUNICATION_SCENARIO_ID>
+      <OUTBOUND_ID>0003</OUTBOUND_ID>
+      <OBS_ID>/EACM/OBSV_ACCT_DOC_MAPP_REST</OBS_ID>
+      <SUPPORTS_PING>true</SUPPORTS_PING>
+      <DEFAULT_URL>/sap/opu/odata4/rb4h/cfin_a_fidocmapping/srvd_a2x/rb4h/cfin_fidocmapping/0001/</DEFAULT_URL>
+      <IS_VIRTUAL>X</IS_VIRTUAL>
+      <RELEASE_STATUS>1</RELEASE_STATUS>
+      <HTTP_VERSION>0</HTTP_VERSION>
+      <HTTP_COMPRESS_REQUEST>0</HTTP_COMPRESS_REQUEST>
+      <OBS_TYPE>REST</OBS_TYPE>
+      <OBS_TYPE_TEXT>HTTP Service</OBS_TYPE_TEXT>
+      <TEXT>FI Accounting Document search</TEXT>
+     </item>
     </OUTBOUND>
     <PUBLISH_STATUS>p</PUBLISH_STATUS>
     <PLUGIN_CONFIG>

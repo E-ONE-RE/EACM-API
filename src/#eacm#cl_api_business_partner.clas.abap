@@ -12,6 +12,16 @@ CLASS /eacm/cl_api_business_partner DEFINITION
       mc_param_comm_scenario TYPE /eacm/params-parameter_id VALUE 'GC_COMM_SCEN_BP',
       mc_log_api_name        TYPE c LENGTH 40              VALUE 'BUSINESS_PARTNER'.
 
+    "! Tipi di numero fiscale (tabella TFKTAXNUMTYPE / BPTaxType).
+    "! Italia: IT0 = Partita IVA, IT1..IT3 = Codice Fiscale (dipende dalla
+    "! configurazione del sistema). Altri paesi usano altri codici (es. DE0).
+    "! Per un tipo diverso usare get_tax_number_by_type( ).
+    CONSTANTS:
+      mc_taxtype_vat  TYPE c LENGTH 4 VALUE 'IT0',
+      mc_taxtype_cf_1 TYPE c LENGTH 4 VALUE 'IT1',
+      mc_taxtype_cf_2 TYPE c LENGTH 4 VALUE 'IT2',
+      mc_taxtype_cf_3 TYPE c LENGTH 4 VALUE 'IT3'.
+
     TYPES:
       BEGIN OF ty_business_partner,
         business_partner          TYPE c LENGTH 10,
@@ -77,6 +87,18 @@ CLASS /eacm/cl_api_business_partner DEFINITION
 
       tt_role TYPE STANDARD TABLE OF ty_role WITH EMPTY KEY.
 
+    "! Numero fiscale del business partner (entita A_BusinessPartnerTaxNumber,
+    "! navigazione to_BusinessPartnerTax). Un BP puo averne piu di uno, uno per tipo.
+    TYPES:
+      BEGIN OF ty_tax_number,
+        business_partner TYPE c LENGTH 10,
+        tax_type         TYPE c LENGTH 4,
+        tax_number       TYPE c LENGTH 20,
+        tax_long_number  TYPE c LENGTH 60,
+      END OF ty_tax_number,
+
+      tt_tax_number TYPE STANDARD TABLE OF ty_tax_number WITH EMPTY KEY.
+
     TYPES:
       BEGIN OF ty_bp_with_addresses,
         bp        TYPE ty_business_partner,
@@ -86,7 +108,16 @@ CLASS /eacm/cl_api_business_partner DEFINITION
       BEGIN OF ty_bp_with_roles,
         bp    TYPE ty_business_partner,
         roles TYPE tt_role,
-      END OF ty_bp_with_roles.
+      END OF ty_bp_with_roles,
+
+      "! bp + tutti i numeri fiscali; vat_number / tax_code sono scorciatoie
+      "! valorizzate dai tipi IT0 (P.IVA) e IT1/IT2/IT3 (codice fiscale).
+      BEGIN OF ty_bp_with_tax,
+        bp          TYPE ty_business_partner,
+        tax_numbers TYPE tt_tax_number,
+        vat_number  TYPE c LENGTH 20,
+        tax_code    TYPE c LENGTH 20,
+      END OF ty_bp_with_tax.
 
     METHODS constructor
       RAISING /eacm/cx_api_error.
@@ -111,8 +142,25 @@ CLASS /eacm/cl_api_business_partner DEFINITION
       RETURNING VALUE(rs_result)    TYPE ty_bp_with_roles
       RAISING   /eacm/cx_api_error.
 
-  PRIVATE SECTION.
+    "! Legge il BP con i numeri fiscali (P.IVA / codice fiscale).
+    "! @parameter iv_business_partner | chiave del business partner
+    "! @parameter rs_result | bp + tabella numeri fiscali + vat_number / tax_code
+    METHODS read_with_tax_numbers
+      IMPORTING iv_business_partner TYPE csequence
+      RETURNING VALUE(rs_result)    TYPE ty_bp_with_tax
+      RAISING   /eacm/cx_api_error.
 
+    "! Estrae dalla tabella il numero di un tipo specifico (es. 'IT0' = P.IVA).
+    "! Ritorna vuoto se il tipo non e presente.
+    CLASS-METHODS get_tax_number_by_type
+      IMPORTING it_tax_numbers   TYPE tt_tax_number
+                iv_tax_type      TYPE csequence
+      RETURNING VALUE(rv_number) TYPE string.
+
+    CLASS-METHODS close.
+
+  PROTECTED SECTION.
+  PRIVATE SECTION.
     DATA mo_destination TYPE REF TO if_http_destination.
     DATA mo_log         TYPE REF TO /eacm/cl_api_log.
     DATA mv_comm_scen   TYPE if_com_management=>ty_cscn_id.
@@ -169,6 +217,15 @@ CLASS /eacm/cl_api_business_partner DEFINITION
 
       tt_remote_role TYPE STANDARD TABLE OF ty_remote_role WITH EMPTY KEY,
 
+      BEGIN OF ty_remote_tax,
+        BusinessPartner TYPE string,
+        BPTaxType       TYPE string,
+        BPTaxNumber     TYPE string,
+        BPTaxLongNumber TYPE string,
+      END OF ty_remote_tax,
+
+      tt_remote_tax TYPE STANDARD TABLE OF ty_remote_tax WITH EMPTY KEY,
+
       BEGIN OF ty_remote_addresses_nav,
         results TYPE tt_remote_address,
       END OF ty_remote_addresses_nav,
@@ -176,6 +233,10 @@ CLASS /eacm/cl_api_business_partner DEFINITION
       BEGIN OF ty_remote_roles_nav,
         results TYPE tt_remote_role,
       END OF ty_remote_roles_nav,
+
+      BEGIN OF ty_remote_tax_nav,
+        results TYPE tt_remote_tax,
+      END OF ty_remote_tax_nav,
 
       BEGIN OF ty_remote_bp_with_addr,
         BusinessPartner           TYPE string,
@@ -229,6 +290,32 @@ CLASS /eacm/cl_api_business_partner DEFINITION
         to_BusinessPartnerRole   TYPE ty_remote_roles_nav,
       END OF ty_remote_bp_with_role,
 
+      BEGIN OF ty_remote_bp_with_tax,
+        BusinessPartner          TYPE string,
+        BusinessPartnerCategory  TYPE string,
+        BusinessPartnerGrouping  TYPE string,
+        BusinessPartnerType      TYPE string,
+        BusinessPartnerFullName  TYPE string,
+        FirstName                TYPE string,
+        MiddleName               TYPE string,
+        LastName                 TYPE string,
+        AcademicTitle            TYPE string,
+        OrganizationBPName1      TYPE string,
+        OrganizationBPName2      TYPE string,
+        Industry                 TYPE string,
+        LegalForm                TYPE string,
+        CorrespondenceLanguage   TYPE string,
+        SearchTerm1              TYPE string,
+        SearchTerm2              TYPE string,
+        BirthDate                TYPE string,
+        CreationDate             TYPE string,
+        CreatedByUser            TYPE string,
+        LastChangeDate           TYPE string,
+        LastChangedByUser        TYPE string,
+        BusinessPartnerIsBlocked TYPE string,
+        to_BusinessPartnerTax    TYPE ty_remote_tax_nav,
+      END OF ty_remote_bp_with_tax,
+
       BEGIN OF ty_single_response,
         d TYPE ty_remote_bp,
       END OF ty_single_response,
@@ -245,7 +332,11 @@ CLASS /eacm/cl_api_business_partner DEFINITION
 
       BEGIN OF ty_single_resp_with_role,
         d TYPE ty_remote_bp_with_role,
-      END OF ty_single_resp_with_role.
+      END OF ty_single_resp_with_role,
+
+      BEGIN OF ty_single_resp_with_tax,
+        d TYPE ty_remote_bp_with_tax,
+      END OF ty_single_resp_with_tax.
 
     CLASS-METHODS select_clause
       RETURNING VALUE(rv_select) TYPE string.
@@ -271,9 +362,25 @@ CLASS /eacm/cl_api_business_partner DEFINITION
       IMPORTING is_remote        TYPE ty_remote_role
       RETURNING VALUE(rs_result) TYPE ty_role.
 
+    METHODS map_remote_tax
+      IMPORTING is_remote        TYPE ty_remote_tax
+      RETURNING VALUE(rs_result) TYPE ty_tax_number.
+
     METHODS parse_v2_date
       IMPORTING iv_raw         TYPE string
       RETURNING VALUE(rv_date) TYPE d.
+
+    "/20.08.2026
+    CLASS-DATA mo_http_client TYPE REF TO if_web_http_client.
+
+    METHODS get_http_client
+      RETURNING
+        VALUE(ro_client) TYPE REF TO if_web_http_client
+      RAISING
+        cx_web_http_client_error.
+
+    CLASS-METHODS close_http_client.
+    "\20.08.2026
 
     CLASS-METHODS escape_filter_value
       IMPORTING iv_raw            TYPE csequence
@@ -283,7 +390,7 @@ ENDCLASS.
 
 
 
-CLASS /EACM/CL_API_BUSINESS_PARTNER IMPLEMENTATION.
+CLASS /eacm/cl_api_business_partner IMPLEMENTATION.
 
 
   METHOD constructor.
@@ -454,16 +561,128 @@ CLASS /EACM/CL_API_BUSINESS_PARTNER IMPLEMENTATION.
   ENDMETHOD.
 
 
+  METHOD read_with_tax_numbers.
+
+    " NB: sull'entita figlia NON si fa $select dei singoli campi (come invece per
+    " indirizzi/ruoli): un nome di campo errato farebbe fallire l'intera chiamata
+    " con HTTP 400. Con il solo $expand il servizio restituisce tutti i campi e il
+    " deserializzatore prende quelli dichiarati in ty_remote_tax.
+    DATA(lv_uri) =
+         |/A_BusinessPartner('{ iv_business_partner }')|
+      && |?$select={ select_clause( ) },to_BusinessPartnerTax|
+      && |&$expand=to_BusinessPartnerTax&$format=json|.
+
+    mo_log->write( iv_step = '01_ENTRY' iv_info = |read_with_tax_numbers { iv_business_partner }| ).
+
+    DATA(lv_body) = http_get( lv_uri ).
+
+    DATA ls_response TYPE ty_single_resp_with_tax.
+    /ui2/cl_json=>deserialize(
+      EXPORTING json = lv_body
+      CHANGING  data = ls_response ).
+
+    IF ls_response-d-BusinessPartner IS INITIAL.
+      RAISE EXCEPTION TYPE /eacm/cx_api_error
+        EXPORTING
+          iv_context = |Business partner { iv_business_partner } not found|.
+    ENDIF.
+
+    DATA ls_bp_flat TYPE ty_remote_bp.
+    MOVE-CORRESPONDING ls_response-d TO ls_bp_flat.
+    rs_result-bp = map_remote_bp( ls_bp_flat ).
+
+    LOOP AT ls_response-d-to_BusinessPartnerTax-results ASSIGNING FIELD-SYMBOL(<tax>).
+      APPEND map_remote_tax( <tax> ) TO rs_result-tax_numbers.
+    ENDLOOP.
+
+    " Scorciatoie: P.IVA e codice fiscale
+    rs_result-vat_number = get_tax_number_by_type( it_tax_numbers = rs_result-tax_numbers
+                                                   iv_tax_type    = mc_taxtype_vat ).
+
+    DATA(lt_cf_types) = VALUE string_table( ( CONV string( mc_taxtype_cf_1 ) )
+                                            ( CONV string( mc_taxtype_cf_2 ) )
+                                            ( CONV string( mc_taxtype_cf_3 ) ) ).
+    LOOP AT lt_cf_types INTO DATA(lv_cf_type).
+      rs_result-tax_code = get_tax_number_by_type( it_tax_numbers = rs_result-tax_numbers
+                                                   iv_tax_type    = lv_cf_type ).
+      IF rs_result-tax_code IS NOT INITIAL.
+        EXIT.
+      ENDIF.
+    ENDLOOP.
+
+    mo_log->write( iv_step = '99_DONE'
+                   iv_info = |read_with_tax_numbers ok ({ lines( rs_result-tax_numbers ) } tax numbers)| ).
+
+  ENDMETHOD.
+
+
+  METHOD get_tax_number_by_type.
+
+    CLEAR rv_number.
+
+    LOOP AT it_tax_numbers ASSIGNING FIELD-SYMBOL(<tax>)
+         WHERE tax_type = iv_tax_type.
+      " BPTaxNumber e il campo standard; se vuoto si ripiega sul numero lungo
+      rv_number = COND #( WHEN <tax>-tax_number IS NOT INITIAL
+                          THEN <tax>-tax_number
+                          ELSE <tax>-tax_long_number ).
+      IF rv_number IS NOT INITIAL.
+        EXIT.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+
+  METHOD map_remote_tax.
+    rs_result = VALUE #(
+      business_partner = is_remote-BusinessPartner
+      tax_type         = is_remote-BPTaxType
+      tax_number       = is_remote-BPTaxNumber
+      tax_long_number  = is_remote-BPTaxLongNumber ).
+  ENDMETHOD.
+
+
   METHOD escape_filter_value.
     rv_escaped = iv_raw.
     REPLACE ALL OCCURRENCES OF |'| IN rv_escaped WITH |''|.
   ENDMETHOD.
 
+  METHOD get_http_client.
+
+    IF mo_http_client IS NOT BOUND.
+      mo_http_client =
+        cl_web_http_client_manager=>create_by_http_destination(
+          mo_destination
+        ).
+    ENDIF.
+
+    ro_client = mo_http_client.
+
+  ENDMETHOD.
+  METHOD close_http_client.
+
+    IF mo_http_client IS NOT BOUND.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        mo_http_client->close( ).
+      CATCH cx_web_http_client_error ##NO_HANDLER.
+        " eventualmente log
+    ENDTRY.
+
+    CLEAR mo_http_client.
+
+  ENDMETHOD.
 
   METHOD http_get.
 
     TRY.
-        DATA(lo_client)  = cl_web_http_client_manager=>create_by_http_destination( mo_destination ).
+
+*        TRY.
+*            DATA(lo_client)  = cl_web_http_client_manager=>create_by_http_destination( mo_destination ).
+        DATA(lo_client) = get_http_client( ).
         DATA(lo_request) = lo_client->get_http_request( ).
         lo_request->set_uri_path( i_uri_path = iv_relative_uri ).
         lo_request->set_header_field( i_name = 'Accept' i_value = 'application/json' ).
@@ -471,6 +690,11 @@ CLASS /EACM/CL_API_BUSINESS_PARTNER IMPLEMENTATION.
         DATA(lo_response) = lo_client->execute( i_method = if_web_http_client=>get ).
         DATA(ls_status)   = lo_response->get_status( ).
         rv_body           = lo_response->get_text( ).
+
+*            " La connessione HTTP non serve più.
+*            lo_client->close( ).
+*            CLEAR lo_client.
+        " NON chiudere qui: il client viene riusato
 
         IF ls_status-code <> 200.
           RAISE EXCEPTION TYPE /eacm/cx_api_error
@@ -481,7 +705,27 @@ CLASS /EACM/CL_API_BUSINESS_PARTNER IMPLEMENTATION.
                                            len = COND #( WHEN strlen( rv_body ) > 500 THEN 500 ELSE strlen( rv_body ) ) ).
         ENDIF.
 
+**          CLEANUP.
+**            " Eseguito quando un'eccezione viene propagata
+**            IF lo_client IS BOUND.
+**              TRY.
+**                  lo_client->close( ).
+**                CATCH cx_web_http_client_error ##NO_HANDLER.
+**                  " Non sostituire l'eccezione originale
+**              ENDTRY.
+**            ENDIF.
+**        ENDTRY.
+**        " Percorso senza eccezioni
+**        IF lo_client IS BOUND.
+**          lo_client->close( ).
+**        ENDIF.>
+
       CATCH cx_web_http_client_error INTO DATA(lx_http).
+
+        " Se il client è entrato in uno stato non valido,
+        " chiudilo e ricrealo alla prossima chiamata.
+        close_http_client( ).
+
         RAISE EXCEPTION TYPE /eacm/cx_api_error
           EXPORTING
             previous   = lx_http
@@ -607,4 +851,8 @@ CLASS /EACM/CL_API_BUSINESS_PARTNER IMPLEMENTATION.
     mo_log->write( iv_step = '99_DONE' iv_info = |read_by_id ok| ).
 
   ENDMETHOD.
+  METHOD close.
+    close_http_client( ).
+  ENDMETHOD.
+
 ENDCLASS.
