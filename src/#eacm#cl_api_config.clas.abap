@@ -13,8 +13,20 @@ CLASS /eacm/cl_api_config DEFINITION
       RAISING
         /eacm/cx_api_error.
 
+    "! Like value_of, but tolerant: returns the first non-empty of iv_primary /
+    "! iv_fallback, else iv_default. A missing row is not an error. This is what lets
+    "! parameters be renamed and new ones introduced without reseeding every system first.
+    CLASS-METHODS value_or
+      IMPORTING
+        iv_primary      TYPE /eacm/params-parameter_id
+        iv_fallback     TYPE /eacm/params-parameter_id OPTIONAL
+        iv_default      TYPE /eacm/params-value        OPTIONAL
+      RETURNING
+        VALUE(rv_value) TYPE /eacm/params-value.
+
     CLASS-METHODS clear_buffer.
 
+protected section.
   PRIVATE SECTION.
 
     TYPES:
@@ -55,6 +67,29 @@ CLASS /EACM/CL_API_CONFIG IMPLEMENTATION.
     INSERT VALUE #( parameter_id = iv_parameter_id
                     value        = rv_value )
            INTO TABLE st_buffer.
+
+  ENDMETHOD.
+
+
+  METHOD value_or.
+
+    TRY.
+        rv_value = value_of( iv_primary ).
+      CATCH /eacm/cx_api_error.
+        CLEAR rv_value.
+    ENDTRY.
+
+    IF rv_value IS INITIAL AND iv_fallback IS NOT INITIAL.
+      TRY.
+          rv_value = value_of( iv_fallback ).
+        CATCH /eacm/cx_api_error.
+          CLEAR rv_value.
+      ENDTRY.
+    ENDIF.
+
+    IF rv_value IS INITIAL.
+      rv_value = iv_default.
+    ENDIF.
 
   ENDMETHOD.
 

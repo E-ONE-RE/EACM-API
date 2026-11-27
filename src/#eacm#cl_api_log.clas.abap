@@ -46,6 +46,7 @@ CLASS /eacm/cl_api_log DEFINITION
     CLASS-METHODS buffer_size
       RETURNING VALUE(rv_count) TYPE i.
 
+protected section.
   PRIVATE SECTION.
 
     DATA mv_api_name TYPE /eacm/api_log-api_name.

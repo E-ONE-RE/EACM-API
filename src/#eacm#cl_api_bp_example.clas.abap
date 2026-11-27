@@ -13,6 +13,7 @@ CLASS /eacm/cl_api_bp_example DEFINITION
   PUBLIC SECTION.
     INTERFACES if_oo_adt_classrun.
 
+protected section.
   PRIVATE SECTION.
 
     "! Change to any BP that exists on ET8.

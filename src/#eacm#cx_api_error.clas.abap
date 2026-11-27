@@ -30,6 +30,8 @@ CLASS /eacm/cx_api_error DEFINITION
         iv_http_status TYPE i OPTIONAL
         iv_body_excerpt TYPE string OPTIONAL.
 
+protected section.
+private section.
 ENDCLASS.
 
 

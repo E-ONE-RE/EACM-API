@@ -390,7 +390,7 @@ ENDCLASS.
 
 
 
-CLASS /eacm/cl_api_business_partner IMPLEMENTATION.
+CLASS /EACM/CL_API_BUSINESS_PARTNER IMPLEMENTATION.
 
 
   METHOD constructor.
@@ -648,6 +648,12 @@ CLASS /eacm/cl_api_business_partner IMPLEMENTATION.
     REPLACE ALL OCCURRENCES OF |'| IN rv_escaped WITH |''|.
   ENDMETHOD.
 
+
+  METHOD close.
+    close_http_client( ).
+  ENDMETHOD.
+
+
   METHOD get_http_client.
 
     IF mo_http_client IS NOT BOUND.
@@ -660,21 +666,7 @@ CLASS /eacm/cl_api_business_partner IMPLEMENTATION.
     ro_client = mo_http_client.
 
   ENDMETHOD.
-  METHOD close_http_client.
 
-    IF mo_http_client IS NOT BOUND.
-      RETURN.
-    ENDIF.
-
-    TRY.
-        mo_http_client->close( ).
-      CATCH cx_web_http_client_error ##NO_HANDLER.
-        " eventualmente log
-    ENDTRY.
-
-    CLEAR mo_http_client.
-
-  ENDMETHOD.
 
   METHOD http_get.
 
@@ -851,8 +843,21 @@ CLASS /eacm/cl_api_business_partner IMPLEMENTATION.
     mo_log->write( iv_step = '99_DONE' iv_info = |read_by_id ok| ).
 
   ENDMETHOD.
-  METHOD close.
-    close_http_client( ).
-  ENDMETHOD.
 
+
+  METHOD close_http_client.
+
+    IF mo_http_client IS NOT BOUND.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        mo_http_client->close( ).
+      CATCH cx_web_http_client_error ##NO_HANDLER.
+        " eventualmente log
+    ENDTRY.
+
+    CLEAR mo_http_client.
+
+  ENDMETHOD.
 ENDCLASS.

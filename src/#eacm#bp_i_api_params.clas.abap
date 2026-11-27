@@ -3,6 +3,8 @@ CLASS /eacm/bp_i_api_params DEFINITION
   ABSTRACT
   FINAL
   FOR BEHAVIOR OF /EACM/I_API_PARAMS.
+protected section.
+private section.
 ENDCLASS.
 
 

@@ -6,6 +6,7 @@ CLASS /eacm/cl_api_je_probe DEFINITION
   RISK LEVEL HARMLESS
   DURATION SHORT.
 
+protected section.
   PRIVATE SECTION.
     CLASS-METHODS class_setup.
     "! @testing GENERAL

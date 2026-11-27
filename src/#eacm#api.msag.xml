@@ -4,6 +4,7 @@
   <asx:values>
    <T100A>
     <ARBGB>/EACM/API</ARBGB>
+    <MASTERLANG>E</MASTERLANG>
     <STEXT>eACM API error messages</STEXT>
    </T100A>
    <T100>
